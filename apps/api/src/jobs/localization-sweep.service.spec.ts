@@ -41,6 +41,7 @@ describe('LocalizationSweep', () => {
     expect(findMany).toHaveBeenCalledWith({
       where: {
         isCompetitor: false,
+        isDraft: false,
         store: Store.APP_STORE,
         delistedAt: null,
       },

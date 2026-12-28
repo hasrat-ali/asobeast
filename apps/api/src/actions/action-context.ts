@@ -331,6 +331,7 @@ export class ActionContextLoader {
     const apps = await this.prisma.app.findMany({
       where: {
         isCompetitor: false,
+        isDraft: false,
         ...(onlyAppIds ? { id: { in: [...onlyAppIds] } } : {}),
       },
       select: {

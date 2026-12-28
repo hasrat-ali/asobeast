@@ -29,6 +29,7 @@ import { OnDemandLimiter } from '../auth/on-demand.limiter';
 import { SpendsStoreCapacity } from '../auth/decorators/spends-store-capacity.decorator';
 import { AppsService } from './apps.service';
 import { AssignAppFolderDto } from './dto/assign-app-folder.dto';
+import { CreateDraftAppDto } from './dto/create-draft-app.dto';
 import { ImportAppDto } from './dto/import-app.dto';
 import { LinkAppDto } from './dto/link-app.dto';
 import { ListingMarketQueryDto } from './dto/listing-market-query.dto';
@@ -59,6 +60,28 @@ export class AppsController {
   import(@Body() dto: ImportAppDto): Promise<AppDetail> {
     return this.limiter.spendUnlessUnreached('importApp', (spend) =>
       this.apps.importFromUrl(dto.url, dto.country, spend),
+    );
+  }
+
+  @Post('draft')
+  @ApiOperation({
+    summary: 'Create a pre-launch draft app without calling the store',
+  })
+  createDraft(@Body() dto: CreateDraftAppDto): Promise<AppDetail> {
+    return this.apps.createDraft(dto.url, dto.country, dto.name);
+  }
+
+  @Post(':id/promote')
+  @QueuesWork()
+  @SpendsStoreCapacity()
+  @HttpCode(200)
+  @UseInterceptors(StoreDeadlineInterceptor)
+  @ApiOperation({
+    summary: 'Promote a draft app to live by capturing its store listing',
+  })
+  promote(@Param('id') id: string): Promise<AppDetail> {
+    return this.limiter.spendUnlessUnreached('importApp', (spend) =>
+      this.apps.promoteDraft(id, spend),
     );
   }
 

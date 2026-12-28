@@ -106,7 +106,7 @@ export class AuditService {
 
   private async snapshotWorkspace(): Promise<number> {
     const apps = await this.prisma.app.findMany({
-      where: { isCompetitor: false },
+      where: { isCompetitor: false, isDraft: false },
       select: { id: true },
     });
 

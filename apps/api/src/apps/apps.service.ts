@@ -1,5 +1,10 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { App, Store } from '@prisma/client';
 import { Queue } from 'bullmq';
 import {
@@ -133,6 +138,86 @@ export class AppsService {
     return toAppDetail({ ...app, defaultLocalization }, snapshot, [], null);
   }
 
+  async createDraft(
+    url: string,
+    country?: string,
+    name?: string,
+  ): Promise<AppDetail> {
+    const { store, storeAppId, country: parsedCountry } = parseStoreUrl(url);
+    if (!SUPPORTED_STORES.includes(store)) {
+      throw new StoreNotSupportedError(store);
+    }
+    const market = country ?? parsedCountry;
+    assertStorefront(store, market);
+    const known = await this.prisma.app.findFirst({
+      where: {
+        store,
+        storeAppId,
+        country: market,
+        isCompetitor: false,
+      },
+      select: { id: true },
+    });
+    if (known) {
+      return this.detail(known.id);
+    }
+    const workspaceId = this.workspace.require('a draft app');
+    await this.quota.assertRoom('apps');
+    const app = await this.prisma.withTransaction(async (tx) => {
+      const create = () =>
+        tx.app.create({
+          data: {
+            workspaceId,
+            store,
+            storeAppId,
+            country: market,
+            name: name?.trim() || storeAppId,
+            isDraft: true,
+            importPending: false,
+          },
+        });
+      return this.quota.admitApp()(tx, create);
+    });
+    return this.detail(app.id);
+  }
+
+  async promoteDraft(
+    id: string,
+    spend?: () => Promise<void>,
+  ): Promise<AppDetail> {
+    const existing = await this.prisma.app.findFirst({
+      where: { id, isCompetitor: false },
+      select: {
+        id: true,
+        store: true,
+        storeAppId: true,
+        country: true,
+        isDraft: true,
+      },
+    });
+    if (!existing) {
+      throw new NotFoundException(`App ${id} not found`);
+    }
+    if (!existing.isDraft) {
+      throw new ConflictException(`App ${id} is already live`);
+    }
+    await spend?.();
+    const { app, snapshot } = await this.capture.capture(
+      existing.store,
+      existing.storeAppId,
+      existing.country,
+    );
+    await this.beginSetup(app);
+    const localized = await this.localizations.capture(
+      app,
+      existing.country,
+      snapshot,
+    );
+    await this.defaults.record(app, existing.country, snapshot, localized);
+    await this.finishImport(app);
+    return this.detail(app.id);
+  }
+
   private async finishImport(app: ImportedApp): Promise<void> {
     const tracked = await this.keywords.trackFromSnapshot(app.id);
 
@@ -251,7 +336,7 @@ export class AppsService {
   ): Promise<MarketAvailabilityResult> {
     const app = await this.prisma.app.findFirst({
       where: { id },
-      select: { store: true, storeAppId: true, country: true },
+      select: { store: true, storeAppId: true, country: true, isDraft: true },
     });
 
     if (!app) {
@@ -259,6 +344,9 @@ export class AppsService {
     }
 
     assertStorefront(app.store, country);
+    if (app.isDraft) {
+      return { country, status: 'unknown' };
+    }
     if (app.country === country) {
       return { country, status: 'available' };
     }

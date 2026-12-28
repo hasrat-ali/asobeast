@@ -91,6 +91,7 @@ export class AppCaptureService {
             name: normalized.title,
             iconUrl: normalized.iconUrl,
             delistedAt: null,
+            isDraft: false,
             importPending: primaryAppId === undefined,
           },
         });
@@ -129,7 +130,7 @@ export class AppCaptureService {
     const app = await tx.app.findUnique({
       where: { workspaceId_store_storeAppId_country: identity },
     });
-    if (!app) return null;
+    if (!app || app.isDraft) return null;
     const snapshot = (await newestSnapshots(tx, [app.id])).get(app.id);
     return snapshot ? { app, snapshot } : null;
   }

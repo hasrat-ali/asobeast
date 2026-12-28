@@ -171,6 +171,7 @@ export function toAppListItem(
     competitorCount,
     groupId: app.groupId,
     folderId: app.folderId,
+    isDraft: app.isDraft,
     delistedAt: delistedAt(app),
   };
 }
@@ -240,6 +241,7 @@ export function toAppDetail(
       ? { defaultLocalization: app.defaultLocalization }
       : {}),
     isCompetitor: app.isCompetitor,
+    isDraft: app.isDraft,
   };
 }
 

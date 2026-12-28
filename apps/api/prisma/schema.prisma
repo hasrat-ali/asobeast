@@ -260,6 +260,7 @@ model App {
   name                   String?
   iconUrl                String?
   delistedAt             DateTime?
+  isDraft                Boolean                 @default(false)
   unlistedMarkets        String[]                @default([])
   isCompetitor           Boolean                 @default(false)
   primaryAppId           String?

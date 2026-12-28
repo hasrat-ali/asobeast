@@ -147,4 +147,21 @@ describe('AppCaptureService.capture', () => {
 
     expect(tx.appSnapshot.create).toHaveBeenCalledTimes(1);
   });
+
+  it('captures and clears isDraft when promoting a draft app', async () => {
+    const { service, workspace, tx } = build(
+      { id: APP.id, isCompetitor: false, isDraft: true },
+      [SNAPSHOT],
+    );
+
+    await workspace.run(DEFAULT_WORKSPACE_ID, () =>
+      service.capture(Store.APP_STORE, '1094591345', 'us'),
+    );
+
+    const upsertCalls = tx.app.upsert.mock.calls as Array<
+      [{ update: { isDraft?: boolean } }]
+    >;
+    expect(upsertCalls[0][0].update.isDraft).toBe(false);
+    expect(tx.appSnapshot.create).toHaveBeenCalledTimes(1);
+  });
 });

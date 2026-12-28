@@ -39,7 +39,7 @@ export class DigestService {
     const from = addDays(to, -DIGEST_WINDOW_DAYS);
 
     const apps = await this.prisma.app.findMany({
-      where: { isCompetitor: false },
+      where: { isCompetitor: false, isDraft: false },
       select: {
         id: true,
         name: true,

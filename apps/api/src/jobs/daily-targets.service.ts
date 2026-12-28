@@ -50,6 +50,7 @@ export class DailyTargetsCollector {
       select: {
         id: true,
         isCompetitor: true,
+        isDraft: true,
         store: true,
         country: true,
         primaryAppId: true,
@@ -72,26 +73,32 @@ export class DailyTargetsCollector {
       (row) => !dropped.has(row.keywordId),
     );
 
+    const liveApps = apps.filter((app) => !app.isDraft);
+    const draftIds = new Set(
+      apps.filter((app) => app.isDraft).map((app) => app.id),
+    );
     return {
-      apps: apps.map(({ id, store, country }) => ({ id, store, country })),
+      apps: liveApps.map(({ id, store, country }) => ({ id, store, country })),
       keywords: covered,
-      reviewApps: apps
+      reviewApps: liveApps
         .filter((app) => !app.isCompetitor)
         .map(({ id, store, country }) => ({ id, store, country })),
-      marketListings: marketListingTargets(apps, markets),
+      marketListings: marketListingTargets(apps, markets).filter(
+        (target) => !draftIds.has(target.id),
+      ),
     };
   }
 
   async discoveryApps(): Promise<AppTarget[]> {
     return this.prisma.app.findMany({
-      where: { isCompetitor: false, delistedAt: null },
+      where: { isCompetitor: false, isDraft: false, delistedAt: null },
       select: { id: true, store: true, country: true },
     });
   }
 
   async shipped(): Promise<Map<string, string[]>> {
     const apps = await this.prisma.app.findMany({
-      where: { store: 'APP_STORE', isCompetitor: false },
+      where: { store: 'APP_STORE', isCompetitor: false, isDraft: false },
       select: {
         id: true,
         country: true,

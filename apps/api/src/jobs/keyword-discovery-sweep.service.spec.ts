@@ -38,7 +38,7 @@ describe('KeywordDiscoverySweep', () => {
     await expect(sweep.run()).resolves.toBe(60);
 
     expect(findMany).toHaveBeenCalledWith({
-      where: { isCompetitor: false, delistedAt: null },
+      where: { isCompetitor: false, isDraft: false, delistedAt: null },
       select: { id: true },
     });
     expect(plan.mock.calls).toEqual([['a'], ['b']]);

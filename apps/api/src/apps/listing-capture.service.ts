@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -58,6 +59,11 @@ export class ListingCaptureService {
     spend: () => Promise<void> = () => Promise.resolve(),
   ): Promise<SnapshotDiffResult> {
     const app = await this.requireApp(id);
+    if (app.isDraft) {
+      throw new ConflictException(
+        'Draft apps cannot be refreshed until marked as live',
+      );
+    }
     const market = country ?? app.country;
     if (market !== app.country) {
       await this.assertTracksMarket(app, market);
@@ -71,7 +77,7 @@ export class ListingCaptureService {
     country?: string,
   ): Promise<SnapshotDiffResult | null> {
     const app = await this.prisma.app.findFirst({ where: { id } });
-    if (!app) {
+    if (!app || app.isDraft) {
       return null;
     }
     const market = country ?? app.country;

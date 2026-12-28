@@ -39,6 +39,7 @@ export class PortfolioService {
         country: true,
         name: true,
         iconUrl: true,
+        isDraft: true,
         delistedAt: true,
         groupId: true,
         folderId: true,
@@ -101,6 +102,7 @@ export class PortfolioService {
       country: string;
       name: string | null;
       iconUrl: string | null;
+      isDraft: boolean;
       delistedAt: Date | null;
       groupId: string | null;
       folderId: string | null;
@@ -142,6 +144,7 @@ export class PortfolioService {
         trackedKeywords: rows.length,
         competitors: app._count.competitors,
         lastCapturedAt: app.snapshots[0]?.capturedAt.toISOString() ?? null,
+        isDraft: app.isDraft,
         delistedAt: delistedAt(app),
         setup: setupSummary(setupStateOf(app), {
           competitors: app._count.competitors,

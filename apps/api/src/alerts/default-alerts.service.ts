@@ -76,7 +76,7 @@ export class DefaultAlertsService {
     const ranked = await this.prisma.keywordRanking.findFirst({
       where: {
         date: { gte: new Date(`${date}T00:00:00.000Z`) },
-        app: { isCompetitor: false },
+        app: { isCompetitor: false, isDraft: false },
       },
       select: { appId: true },
     });

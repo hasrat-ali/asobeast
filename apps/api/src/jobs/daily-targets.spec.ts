@@ -73,8 +73,65 @@ describe('DailyTargetsCollector.discoveryApps', () => {
       { id: 'primary', store: 'APP_STORE', country: 'us' },
     ]);
     expect(findMany).toHaveBeenCalledWith({
-      where: { isCompetitor: false, delistedAt: null },
+      where: { isCompetitor: false, isDraft: false, delistedAt: null },
       select: { id: true, store: true, country: true },
     });
+  });
+});
+
+describe('DailyTargetsCollector.collect draft exclusion', () => {
+  it('excludes draft apps from live refresh, reviews, and market listings while keeping competitors', async () => {
+    const collector = new DailyTargetsCollector({
+      app: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'draft',
+            isCompetitor: false,
+            isDraft: true,
+            store: 'GOOGLE_PLAY',
+            country: 'us',
+            primaryAppId: null,
+          },
+          {
+            id: 'rival',
+            isCompetitor: true,
+            isDraft: false,
+            store: 'GOOGLE_PLAY',
+            country: 'us',
+            primaryAppId: 'draft',
+          },
+          {
+            id: 'live',
+            isCompetitor: false,
+            isDraft: false,
+            store: 'APP_STORE',
+            country: 'us',
+            primaryAppId: null,
+          },
+        ]),
+      },
+      trackedKeyword: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            keywordId: 'kw_1',
+            keyword: { store: 'GOOGLE_PLAY' },
+          },
+        ]),
+      },
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([{ appId: 'draft', country: 'de' }]),
+    } as unknown as PrismaService);
+
+    const targets = await collector.collect();
+
+    expect(targets.apps.map((app) => app.id)).toEqual(['rival', 'live']);
+    expect(targets.reviewApps.map((app) => app.id)).toEqual(['live']);
+    expect(targets.marketListings.map((target) => target.id)).toEqual([
+      'rival',
+    ]);
+    expect(targets.keywords).toEqual([
+      { keywordId: 'kw_1', store: 'GOOGLE_PLAY' },
+    ]);
   });
 });

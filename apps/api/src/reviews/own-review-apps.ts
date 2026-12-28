@@ -12,6 +12,7 @@ export const ownAppsWhere = ({
   folderId,
 }: OwnAppsFilter): Prisma.AppWhereInput => ({
   isCompetitor: false,
+  isDraft: false,
   ...(appId?.length ? { id: { in: appId } } : {}),
   ...(store ? { store } : {}),
   ...(folderId ? { folderId } : {}),

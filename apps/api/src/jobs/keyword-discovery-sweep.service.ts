@@ -33,7 +33,7 @@ export class KeywordDiscoverySweep {
 
   private async sweepWorkspace(): Promise<number> {
     const apps = await this.prisma.app.findMany({
-      where: { isCompetitor: false, delistedAt: null },
+      where: { isCompetitor: false, isDraft: false, delistedAt: null },
       select: { id: true },
     });
     let queued = 0;
