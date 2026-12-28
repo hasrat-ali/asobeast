@@ -78,7 +78,14 @@ export interface AppDetail {
   localization?: string;
   defaultLocalization?: AppStoreLocalization;
   isCompetitor?: boolean;
+  isDraft?: boolean;
   delistedAt?: string | null;
+}
+
+export interface CreateDraftAppRequest {
+  url: string;
+  country?: string;
+  name?: string;
 }
 
 export interface AppListItem {
@@ -94,6 +101,7 @@ export interface AppListItem {
   competitorCount: number;
   groupId: string | null;
   folderId: string | null;
+  isDraft?: boolean;
   delistedAt?: string | null;
 }
 
