@@ -1,15 +1,28 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { PromoteDraftAction } from "@/components/app-detail/PromoteDraftAction";
 import { RefreshAction } from "@/components/app-detail/RefreshAction";
 import { RunDailyAction } from "@/components/app-detail/RunDailyAction";
 import { RunProgress } from "@/components/app-detail/RunProgress";
+import { Badge } from "@/components/ui/badge";
 import { appDetailOptions } from "@/lib/queries";
 import { useCachedQueryData } from "@/lib/use-cached-query-data";
 
 function AppPageActions({ appId }: { appId: string }) {
   const detail = useCachedQueryData(appDetailOptions(appId).queryKey);
   if (detail === undefined) return null;
+
+  if (detail.isDraft) {
+    return (
+      <div className="flex items-center gap-2">
+        <Badge variant="outline">
+          <span>Draft</span>
+        </Badge>
+        <PromoteDraftAction appId={appId} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center gap-2">

@@ -7,6 +7,7 @@ import type {
   AppListItem,
   AssignAppFolderRequest,
   CreateAppFolderRequest,
+  CreateDraftAppRequest,
   ListingMarket,
   MarketAvailabilityResult,
   MarketSuggestionsResult,
@@ -32,6 +33,23 @@ export function importApp(url: string, country?: string): Promise<AppDetail> {
   return apiFetch<AppDetail>("/apps", {
     method: "POST",
     body: JSON.stringify({ url, country } satisfies AppImportRequest),
+  });
+}
+
+export function createDraftApp(
+  url: string,
+  country?: string,
+  name?: string,
+): Promise<AppDetail> {
+  return apiFetch<AppDetail>("/apps/draft", {
+    method: "POST",
+    body: JSON.stringify({ url, country, name } satisfies CreateDraftAppRequest),
+  });
+}
+
+export function promoteApp(id: string): Promise<AppDetail> {
+  return apiFetch<AppDetail>(`/apps/${id}/promote`, {
+    method: "POST",
   });
 }
 

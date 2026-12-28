@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { DraftTabEmptyState } from "@/components/apps/DraftTabEmptyState";
 import { RatingByVersion } from "@/components/reviews/RatingByVersion";
 import { RatingsDistribution } from "@/components/reviews/RatingsDistribution";
 import { RatingsGoalCard } from "@/components/reviews/RatingsGoalCard";
@@ -19,6 +20,7 @@ import { prefetchWithin } from "@/lib/prefetch-within";
 import { presetToRange, type RatingsRange } from "@/lib/ranges";
 import {
   aiStatusOptions,
+  appDetailOptions,
   appReplyStatsOptions,
   competitorsOptions,
   ratingsHistogramOptions,
@@ -78,6 +80,17 @@ export default async function ReviewsPage({
       : [RATING_CHANGE_RANGE, chartRange];
 
   const queryClient = getQueryClient();
+  const app = await queryClient.fetchQuery(appDetailOptions(id));
+  if (app.isDraft) {
+    return (
+      <DraftTabEmptyState
+        title="Reviews appear after launch"
+        description="Store reviews and ratings start syncing once this app is marked as live."
+        href={`/apps/${id}/keywords`}
+        actionLabel="Open Keywords"
+      />
+    );
+  }
   await Promise.all([
     queryClient.prefetchQuery(reviewsOptions(id, {})),
     queryClient.prefetchQuery(

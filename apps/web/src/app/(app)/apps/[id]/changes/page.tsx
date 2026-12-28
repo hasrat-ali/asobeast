@@ -1,4 +1,5 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { DraftTabEmptyState } from "@/components/apps/DraftTabEmptyState";
 import { changeWindowRange } from "@/components/changes/change-activity";
 import { ChangesView } from "@/components/changes/ChangesView";
 import { getQueryClient } from "@/lib/get-query-client";
@@ -38,6 +39,16 @@ export default async function ChangesPage({
     queryClient.fetchQuery(appDetailOptions(id)),
     queryClient.fetchQuery(listingMarketsOptions(id)).catch(() => []),
   ]);
+  if (app.isDraft) {
+    return (
+      <DraftTabEmptyState
+        title="Change history starts after launch"
+        description="Store listing diffs and change events are recorded once this app is live."
+        href={`/apps/${id}/metadata`}
+        actionLabel="Open Metadata"
+      />
+    );
+  }
   const market = countryParser.parseServerSide(sp.country) || app.country;
   const listing = resolveMarket(
     marketParser.parseServerSide(sp.market),

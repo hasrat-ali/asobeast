@@ -1,6 +1,7 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { DraftTabEmptyState } from "@/components/apps/DraftTabEmptyState";
 import { AiAnalysisPanel } from "@/components/audit/AiAnalysisPanel";
 import { AuditActionPlan } from "@/components/audit/AuditActionPlan";
 import { AuditBenchmarks } from "@/components/audit/AuditBenchmarks";
@@ -20,7 +21,7 @@ import {
 import { PageHeader } from "@/components/layout/PageHeader";
 import { appDetailOptions, auditOptions } from "@/lib/queries";
 
-export function AuditPage({ appId }: { appId: string }) {
+function LiveAuditPage({ appId }: { appId: string }) {
   const { data: audit } = useSuspenseQuery(auditOptions(appId));
   const { data: app } = useSuspenseQuery(appDetailOptions(appId));
 
@@ -61,4 +62,19 @@ export function AuditPage({ appId }: { appId: string }) {
       <AuditFooter audit={audit} />
     </div>
   );
+}
+
+export function AuditPage({ appId }: { appId: string }) {
+  const { data: app } = useSuspenseQuery(appDetailOptions(appId));
+  if (app.isDraft) {
+    return (
+      <DraftTabEmptyState
+        title="Audit is available after launch"
+        description="Audit scores the live store listing, reviews, ratings, and ranking history. Use Metadata to check your draft listing and keyword coverage until this app is live."
+        href={`/apps/${appId}/metadata`}
+        actionLabel="Open Metadata"
+      />
+    );
+  }
+  return <LiveAuditPage appId={appId} />;
 }

@@ -19,9 +19,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsOption } from "@/components/ui/tabs";
-import { importApp } from "@/lib/api";
+import { createDraftApp, importApp } from "@/lib/api";
 import { marketError } from "@/lib/countries";
 import { returnFocusTo } from "@/lib/focus-handoff";
 import { storeLabel } from "@/lib/format";
@@ -111,20 +113,36 @@ export function ImportAppDialog({
   const [value, setValue] = useState("");
   const [store, setStore] = useState<Store>(DEFAULT_STORE);
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
+  const [isDraft, setIsDraft] = useState(false);
+  const [draftName, setDraftName] = useState("");
   const outcome = useFieldOutcome("Could not reach the api to import this app");
-  const search = useStoreSearch(store, country, value);
+  const search = useStoreSearch(store, country, isDraft ? "" : value);
 
   const mutation = useMutation({
     ...busyRetry,
-    mutationFn: ({ url, country }: { url: string; country: string }) =>
-      importApp(url, country),
-    onSuccess: (app) => {
+    mutationFn: ({
+      url,
+      country,
+      draft,
+      name,
+    }: {
+      url: string;
+      country: string;
+      draft: boolean;
+      name?: string;
+    }) =>
+      draft ? createDraftApp(url, country, name) : importApp(url, country),
+    onSuccess: (app, variables) => {
       void queryClient.invalidateQueries({ queryKey: appKeys.all });
       void queryClient.invalidateQueries({ queryKey: portfolioKey });
       invalidateWorkspaceChecklist(queryClient);
       setOpen(false);
-      toast.success(`Imported ${app.name ?? "app"}`);
-      router.push(`/apps/${app.id}/setup`);
+      toast.success(
+        variables.draft
+          ? `Added draft ${app.name ?? "app"}`
+          : `Imported ${app.name ?? "app"}`,
+      );
+      router.push(variables.draft ? `/apps/${app.id}` : `/apps/${app.id}/setup`);
     },
     onError: outcome.fail,
   });
@@ -135,6 +153,8 @@ export function ImportAppDialog({
     setValue("");
     setStore(DEFAULT_STORE);
     setCountry(DEFAULT_COUNTRY);
+    setIsDraft(false);
+    setDraftName("");
     outcome.clear();
     mutation.reset();
   }
@@ -172,7 +192,12 @@ export function ImportAppDialog({
       outcome.setError(invalidCountry);
       return;
     }
-    importOnce({ url, country });
+    importOnce({
+      url,
+      country,
+      draft: isDraft,
+      name: isDraft && draftName.trim() !== "" ? draftName.trim() : undefined,
+    });
   }
 
   function pick(result: StoreSearchResult) {
@@ -184,6 +209,16 @@ export function ImportAppDialog({
     event.preventDefault();
     if (inert) return;
     outcome.clear();
+    if (isDraft) {
+      const parsed = classifyInput(value);
+      if (parsed.kind === "url") return importFrom(parsed.parsed.store, value);
+      if (parsed.kind === "invalid") return outcome.setError(parsed.message);
+      return outcome.setError(
+        store === "APP_STORE"
+          ? "Enter the App Store numeric ID or URL"
+          : "Enter the Google Play package name or URL",
+      );
+    }
     const { input } = search;
     if (input.kind === "url") return importFrom(input.parsed.store, value);
     if (input.kind === "invalid") return outcome.setError(input.message);
@@ -207,21 +242,71 @@ export function ImportAppDialog({
           <DialogBody>
             <StoreTabs store={store} onChange={onStoreChange} />
 
-            <StoreSearchField
-              id="import-url"
-              label="App name or store URL"
-              hint="Type a name to search, or paste a store URL."
-              placeholder={PLACEHOLDERS[store]}
-              store={store}
-              country={country}
-              value={value}
-              onChange={onValueChange}
-              onPick={pick}
-              search={search}
-              error={outcome.error}
-              note={noteWhileBusy(mutation, outcome.note)}
-              autoFocus
-            />
+            <div className="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
+              <div className="flex flex-col gap-0.5">
+                <Label htmlFor="import-draft">Pre-launch / Draft</Label>
+                <p className="text-caption text-muted-foreground">
+                  Save without checking the store yet. Mark it as live after release.
+                </p>
+              </div>
+              <Switch
+                id="import-draft"
+                checked={isDraft}
+                onCheckedChange={(checked) => {
+                  outcome.clear();
+                  setIsDraft(checked);
+                }}
+              />
+            </div>
+
+            {isDraft ? (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="import-draft-id">
+                  {store === "APP_STORE"
+                    ? "App Store ID or URL"
+                    : "Package name or Play Store URL"}
+                </Label>
+                <Input
+                  id="import-draft-id"
+                  placeholder={
+                    store === "APP_STORE" ? "1234567890" : "com.example.app"
+                  }
+                  value={value}
+                  onChange={(event) => onValueChange(event.target.value)}
+                  autoFocus
+                />
+                {outcome.error ? (
+                  <p className="text-caption text-destructive">
+                    {outcome.error}
+                  </p>
+                ) : null}
+                <Label htmlFor="import-draft-name">
+                  Working name (optional)
+                </Label>
+                <Input
+                  id="import-draft-name"
+                  placeholder="My App"
+                  value={draftName}
+                  onChange={(event) => setDraftName(event.target.value)}
+                />
+              </div>
+            ) : (
+              <StoreSearchField
+                id="import-url"
+                label="App name or store URL"
+                hint="Type a name to search, or paste a store URL."
+                placeholder={PLACEHOLDERS[store]}
+                store={store}
+                country={country}
+                value={value}
+                onChange={onValueChange}
+                onPick={pick}
+                search={search}
+                error={outcome.error}
+                note={noteWhileBusy(mutation, outcome.note)}
+                autoFocus
+              />
+            )}
 
             <StorefrontField
               store={store}
@@ -233,7 +318,15 @@ export function ImportAppDialog({
           <DialogFooter>
             <Button type="submit" aria-disabled={inert || undefined}>
               {mutation.isPending ? <Loader2 className="animate-spin" /> : null}
-              {mutation.isPending ? "Importing…" : "Import"}
+              <span>
+                {mutation.isPending
+                  ? isDraft
+                    ? "Saving…"
+                    : "Importing…"
+                  : isDraft
+                    ? "Add draft"
+                    : "Import"}
+              </span>
             </Button>
           </DialogFooter>
         </form>

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { ActionCenter } from "@/components/actions/ActionCenter";
 import { ActionCenterSkeleton } from "@/components/actions/skeletons";
+import { DraftTabEmptyState } from "@/components/apps/DraftTabEmptyState";
 import {
   actionActivityScope,
   actionFiltersFrom,
@@ -12,6 +13,7 @@ import {
   actionActivityOptions,
   actionsOptions,
   actionSummaryFor,
+  appDetailOptions,
 } from "@/lib/queries";
 
 export default async function AppActionsPage({
@@ -25,6 +27,17 @@ export default async function AppActionsPage({
   const filters = actionFiltersFrom(await searchParams);
 
   const queryClient = getQueryClient();
+  const app = await queryClient.fetchQuery(appDetailOptions(id));
+  if (app.isDraft) {
+    return (
+      <DraftTabEmptyState
+        title="Action Center monitors live listings"
+        description="Use Keywords and Metadata to prepare your app while in draft. Actions start running once this app is marked as live."
+        href={`/apps/${id}/keywords`}
+        actionLabel="Open Keywords"
+      />
+    );
+  }
   void queryClient.prefetchQuery(actionSummaryFor(id));
   void queryClient.prefetchQuery(
     actionActivityOptions(actionActivityScope(id)),

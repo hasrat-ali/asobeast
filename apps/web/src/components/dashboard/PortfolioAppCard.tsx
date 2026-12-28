@@ -26,8 +26,14 @@ export function AppStats({ app }: { app: PortfolioApp }) {
       <span>{pluralize(app.trackedKeywords, "keyword")}</span>
       <span>{pluralize(app.competitors, "competitor")}</span>
       <span>
-        <span>Updated </span>
-        <LocalTime value={app.lastCapturedAt} form="date" />
+        {app.isDraft ? (
+          <span>Pre-launch</span>
+        ) : (
+          <>
+            <span>Updated </span>
+            <LocalTime value={app.lastCapturedAt} form="date" />
+          </>
+        )}
       </span>
     </div>
   );
@@ -50,6 +56,11 @@ export function AppBadges({ app }: { app: PortfolioApp }) {
           ]}
         />
       </span>
+      {app.isDraft ? (
+        <Badge variant="outline" className="w-fit">
+          <span>Draft</span>
+        </Badge>
+      ) : null}
       {app.delistedAt ? <DelistedBadge since={app.delistedAt} /> : null}
       {setup ? (
         <Badge variant="info" asChild className="relative z-20 min-h-6 w-fit">

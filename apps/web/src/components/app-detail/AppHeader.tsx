@@ -37,18 +37,22 @@ export function AppHeader({ id }: { id: string }) {
               <span>{storeLabel(detail.store)}</span>
               <span aria-hidden>·</span>
               <span>{`Home storefront ${formatCountry(detail.country)}`}</span>
-              <span aria-hidden className="print:hidden">
-                ·
-              </span>
-              <a
-                href={storeUrl(detail)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-6 items-center gap-1 rounded-sm hover:text-foreground print:hidden"
-              >
-                <span>Store page</span>
-                <ExternalLink aria-hidden className="size-3.5" />
-              </a>
+              {detail.isDraft ? null : (
+                <>
+                  <span aria-hidden className="print:hidden">
+                    ·
+                  </span>
+                  <a
+                    href={storeUrl(detail)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-6 items-center gap-1 rounded-sm hover:text-foreground print:hidden"
+                  >
+                    <span>Store page</span>
+                    <ExternalLink aria-hidden className="size-3.5" />
+                  </a>
+                </>
+              )}
             </p>
           </div>
         </div>
